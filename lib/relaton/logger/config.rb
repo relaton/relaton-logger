@@ -4,8 +4,21 @@ module Relaton::Logger
       yield configuration if block_given?
     end
 
+    # This Ractor's configuration (Relaton::Logger::Context): every Ractor
+    # starts from its own default unless it configured one — the configuration
+    # holds an IO, which no Ractor can share (relaton/relaton-logger#4).
+    #
+    # @return [Relaton::Logger::Configuration]
     def configuration
-      @configuration ||= self::Configuration.new
+      Context.fetch(:configuration) { self::Configuration.new }
+    end
+
+    # Drop this Ractor's configuration; the next access builds it again
+    # (the spec seam).
+    #
+    # @return [void]
+    def reset_configuration!
+      Context.reset(:configuration)
     end
   end
 
